@@ -1,0 +1,6 @@
+{
+  "name": "CHESSMASTER",
+  "description": "Play. Learn. Improve. Interactive chess gaming, academy, AI chess tutor, real-time multiplayer, puzzles, and link preview platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

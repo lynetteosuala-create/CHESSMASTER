@@ -1,0 +1,71 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Cinzel', Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #070514;
+    color: #f1f5f9;
+    overflow-x: hidden;
+  }
+
+  h1, h2, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono-tabular {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.royal-canvas {
+  background-color: #070514;
+  background-image:
+    radial-gradient(ellipse 75% 55% at 15% 0%, rgba(124, 58, 237, 0.22), transparent 60%),
+    radial-gradient(ellipse 65% 45% at 88% 12%, rgba(245, 184, 65, 0.14), transparent 55%),
+    radial-gradient(ellipse 80% 50% at 50% 100%, rgba(30, 27, 75, 0.45), transparent 65%);
+}
+
+.glass-panel {
+  background: linear-gradient(155deg, rgba(24, 18, 54, 0.84), rgba(11, 9, 28, 0.92));
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(167, 139, 250, 0.16);
+  box-shadow: 0 20px 48px -20px rgba(3, 2, 12, 0.85);
+}
+
+.gold-glow-btn {
+  background: linear-gradient(135deg, #f5b841 0%, #d98a1e 100%);
+  color: #140b24;
+  box-shadow: 0 8px 26px -6px rgba(245, 184, 65, 0.5);
+}
+
+.gold-glow-btn:hover {
+  background: linear-gradient(135deg, #fcd06b 0%, #e5992a 100%);
+  box-shadow: 0 12px 32px -4px rgba(245, 184, 65, 0.65);
+}
+
+.purple-glow-btn {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.28) 0%, rgba(76, 29, 149, 0.48) 100%);
+  border: 1px solid rgba(167, 139, 250, 0.35);
+  color: #f3e8ff;
+}
+
+.purple-glow-btn:hover {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.42) 0%, rgba(91, 33, 182, 0.62) 100%);
+  border-color: rgba(196, 181, 253, 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
