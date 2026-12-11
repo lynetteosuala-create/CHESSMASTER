@@ -13,12 +13,14 @@ import {
   Trophy,
   Users,
 } from 'lucide-react';
-import { motion } from 'motion/react';
-import React, { useRef, useState } from 'react';
-import { GAMES_HUB_CATALOG } from '../data/gamesAcademy';
+import React, { Suspense, lazy, useRef, useState } from 'react';
+import { GAMES_HUB_SPOTLIGHT } from '../data/gamesMeta';
 import type { AppTab, GameId, PlatformSettings, UserProfile } from '../types/chess';
 import { playButtonClickSound, playMoveSound } from '../utils/sound';
-import { ChessBoard3D } from './ChessBoard3D';
+
+const ChessBoard3D = lazy(() =>
+  import('./ChessBoard3D').then((m) => ({ default: m.ChessBoard3D }))
+);
 
 interface HomePageProps {
   user: UserProfile | null;
@@ -171,12 +173,7 @@ export const HomePage: React.FC<HomePageProps> = ({ user, settings, onNavigate }
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="glass-panel rounded-3xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-center gap-6 p-6 sm:p-8 lg:p-10">
             {/* Left Copy & Primary Action Hub */}
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.35 }}
-              className="lg:col-span-6 flex flex-col justify-between gap-7"
-            >
+            <div className="lg:col-span-6 flex flex-col justify-between gap-7 animate-fade-up">
               <div className="space-y-4">
                 <p className="text-xs sm:text-sm font-semibold tracking-wider text-amber-300">
                   {settings.siteTagline || 'LEARN. PRACTISE. THINK. MASTER CHESS.'}
@@ -269,7 +266,7 @@ export const HomePage: React.FC<HomePageProps> = ({ user, settings, onNavigate }
                   </button>
                 </div>
               </div>
-            </motion.div>
+            </div>
 
             {/* Right Interactive 3D Chessboard Hero */}
             <div className="lg:col-span-6 space-y-2.5">
@@ -287,13 +284,24 @@ export const HomePage: React.FC<HomePageProps> = ({ user, settings, onNavigate }
                 </button>
               </div>
 
-              <ChessBoard3D
-                fen={heroFen}
-                lastMove={heroLastMove}
-                compact={true}
-                demoOrbit={true}
-                onMove={handleHeroMove}
-              />
+              <Suspense
+                fallback={
+                  <div className="rounded-2xl border border-amber-300/25 bg-[#0c081d] h-[min(50dvh,350px)] sm:h-[min(56dvh,430px)] lg:h-[clamp(340px,calc(100dvh-250px),520px)] flex flex-col items-center justify-center gap-3 text-slate-300">
+                    <Crown className="w-10 h-10 text-amber-300 animate-pulse" />
+                    <span className="text-xs font-medium tracking-wide text-amber-200/80">
+                      Loading Interactive 3D Chessboard...
+                    </span>
+                  </div>
+                }
+              >
+                <ChessBoard3D
+                  fen={heroFen}
+                  lastMove={heroLastMove}
+                  compact={true}
+                  demoOrbit={true}
+                  onMove={handleHeroMove}
+                />
+              </Suspense>
             </div>
           </div>
         </div>
@@ -378,7 +386,7 @@ export const HomePage: React.FC<HomePageProps> = ({ user, settings, onNavigate }
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-          {GAMES_HUB_CATALOG.map((g) => (
+          {GAMES_HUB_SPOTLIGHT.map((g) => (
             <button
               key={g.id}
               type="button"

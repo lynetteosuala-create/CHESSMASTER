@@ -13,7 +13,7 @@ import {
   ThumbsDown,
   ThumbsUp,
 } from 'lucide-react';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { ACADEMY_CATEGORIES } from '../data/curriculum';
 import { PIECE_PRACTICE_SETS, type PiecePracticeKey } from '../data/piecePractice';
 import type { AcademyLesson, UserProfile } from '../types/chess';
@@ -21,9 +21,16 @@ import { apiFetch } from '../utils/api';
 import { playButtonClickSound, playMoveSound } from '../utils/sound';
 import { ChessBoard3D } from './ChessBoard3D';
 import { ChessPiece3D } from './ChessPiece3D';
-import { FinalKnowledgeMatch } from './FinalKnowledgeMatch';
-import { UnlimitedPiecePractice } from './PracticeView';
-import { TutorPanel } from './TutorPanel';
+
+const FinalKnowledgeMatch = lazy(() =>
+  import('./FinalKnowledgeMatch').then((m) => ({ default: m.FinalKnowledgeMatch }))
+);
+const UnlimitedPiecePractice = lazy(() =>
+  import('./PracticeView').then((m) => ({ default: m.UnlimitedPiecePractice }))
+);
+const TutorPanel = lazy(() =>
+  import('./TutorPanel').then((m) => ({ default: m.TutorPanel }))
+);
 
 interface AcademyViewProps {
   lessons: AcademyLesson[];
@@ -276,7 +283,15 @@ export const AcademyView: React.FC<AcademyViewProps> = ({ lessons, user, onUserU
       </div>
 
       {selectedCategory === 'H' ? (
-        <FinalKnowledgeMatch user={user} onUserUpdated={onUserUpdated} />
+        <Suspense
+          fallback={
+            <div className="glass-panel rounded-2xl p-8 text-center text-sm text-amber-200 animate-pulse">
+              Loading Final Knowledge Challenge...
+            </div>
+          }
+        >
+          <FinalKnowledgeMatch user={user} onUserUpdated={onUserUpdated} />
+        </Suspense>
       ) : activeLesson ? (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left Sidebar: Lessons in Category */}
@@ -345,12 +360,20 @@ export const AcademyView: React.FC<AcademyViewProps> = ({ lessons, user, onUserU
             )}
 
             {pieceMode === 'practice' && isPieceWithPractice ? (
-              <UnlimitedPiecePractice
-                pieceKey={activeLesson.id as PiecePracticeKey}
-                user={user}
-                onUserUpdated={onUserUpdated}
-                onReviewLesson={() => setPieceMode('lesson')}
-              />
+              <Suspense
+                fallback={
+                  <div className="glass-panel rounded-2xl p-8 text-center text-sm text-amber-200 animate-pulse">
+                    Loading Piece Practice Drills...
+                  </div>
+                }
+              >
+                <UnlimitedPiecePractice
+                  pieceKey={activeLesson.id as PiecePracticeKey}
+                  user={user}
+                  onUserUpdated={onUserUpdated}
+                  onReviewLesson={() => setPieceMode('lesson')}
+                />
+              </Suspense>
             ) : (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                 {/* 3D Lesson Board + Playback */}
@@ -528,12 +551,20 @@ export const AcademyView: React.FC<AcademyViewProps> = ({ lessons, user, onUserU
                     )}
                   </div>
 
-                  <TutorPanel
-                    fen={boardFen}
-                    pgn=""
-                    onHighlightSquares={(sqs) => setHighlights(sqs)}
-                    onDemonstrateMoves={(moves) => playDemoAnimation(moves)}
-                  />
+                  <Suspense
+                    fallback={
+                      <div className="glass-panel rounded-2xl p-4 text-xs text-amber-200 animate-pulse">
+                        Loading AI Tutor...
+                      </div>
+                    }
+                  >
+                    <TutorPanel
+                      fen={boardFen}
+                      pgn=""
+                      onHighlightSquares={(sqs) => setHighlights(sqs)}
+                      onDemonstrateMoves={(moves) => playDemoAnimation(moves)}
+                    />
+                  </Suspense>
                 </div>
               </div>
             )}

@@ -1,4 +1,5 @@
 import type { GameId } from '../types/chess';
+import { GAMES_HUB_SPOTLIGHT, type GameSpotlightMeta } from './gamesMeta';
 
 export interface GameLessonItem {
   id: string;
@@ -24,30 +25,19 @@ export interface GamePracticeItem {
   checkersExpectedTo?: [number, number];
 }
 
-export interface GameHubMeta {
-  id: GameId;
-  title: string;
-  subtitle: string;
-  tagline: string;
-  playersBadge: string;
-  modesBadge: string;
-  accentFrom: string;
-  accentTo: string;
+export interface GameHubMeta extends GameSpotlightMeta {
   beginnerOverview: string[];
   lessons: GameLessonItem[];
   practices: GamePracticeItem[];
 }
 
+const SPOTLIGHT_BY_ID = Object.fromEntries(
+  GAMES_HUB_SPOTLIGHT.map((g) => [g.id, g])
+) as Record<GameId, GameSpotlightMeta>;
+
 export const GAMES_HUB_CATALOG: GameHubMeta[] = [
   {
-    id: 'ludo',
-    title: 'Ludo Royale',
-    subtitle: 'Classic 4-Color Race & Capture',
-    tagline: 'Roll a 6 to enter the track, shelter on Star squares, send rivals home, and guide all 4 tokens safely into the Home Triangle.',
-    playersBadge: '2–4 Players',
-    modesBadge: 'vs AI · 1v1 AI · 2–4P Local Pass & Play',
-    accentFrom: '#f59e0b',
-    accentTo: '#ef4444',
+    ...SPOTLIGHT_BY_ID.ludo,
     beginnerOverview: [
       'Each player controls 4 colored tokens starting inside their corner Home Yard.',
       'Roll a 6 on the die to deploy a waiting token onto your colored Start square—and earn a bonus roll!',
@@ -126,14 +116,7 @@ export const GAMES_HUB_CATALOG: GameHubMeta[] = [
     ],
   },
   {
-    id: 'monopoly',
-    title: 'Monopoly Estate',
-    subtitle: 'Property Auctions, Color Sets & Rent Empires',
-    tagline: 'Roll around a 24-tile estate loop, collect $200 passing GO, complete full color monopolies, build Houses, and bankrupt AI tycoons.',
-    playersBadge: '2–3 Players',
-    modesBadge: 'vs AI Tycoons · Local Pass & Play',
-    accentFrom: '#10b981',
-    accentTo: '#0ea5e9',
+    ...SPOTLIGHT_BY_ID.monopoly,
     beginnerOverview: [
       'Every player starts with $1,500 cash on GO and collects $200 each time they pass GO.',
       'Landing on an unowned property or Railway Station lets you buy the deed to collect rent whenever rivals land there.',
@@ -212,14 +195,7 @@ export const GAMES_HUB_CATALOG: GameHubMeta[] = [
     ],
   },
   {
-    id: 'checkers',
-    title: 'Grand Checkers',
-    subtitle: 'Diagonal Jumps, Multi-Captures & Kings',
-    tagline: 'Play 8×8 tournament Checkers with mandatory captures, multi-jump chains, forward/backward King crowning, and tactical AI.',
-    playersBadge: '2 Players',
-    modesBadge: 'vs AI · 2-Player Local',
-    accentFrom: '#f43f5e',
-    accentTo: '#fbbf24',
+    ...SPOTLIGHT_BY_ID.checkers,
     beginnerOverview: [
       'Pieces sit and move exclusively along the 32 dark diagonal squares.',
       'Regular pieces move 1 square diagonally forward; jump diagonally over an adjacent enemy into an empty landing square to capture it!',
@@ -299,14 +275,7 @@ export const GAMES_HUB_CATALOG: GameHubMeta[] = [
     ],
   },
   {
-    id: 'tictactoe',
-    title: 'Tic-Tac-Toe Arena',
-    subtitle: 'Classic 3×3 & Extended 4×4 Strategy',
-    tagline: 'Challenge an unbeatable Minimax AI or play 2-Player Local on classic 3×3 and tactical 4×4 grids with live scoreboard tracking.',
-    playersBadge: '2 Players',
-    modesBadge: 'Expert Minimax AI · Casual AI · 2P Local',
-    accentFrom: '#38bdf8',
-    accentTo: '#818cf8',
+    ...SPOTLIGHT_BY_ID.tictactoe,
     beginnerOverview: [
       'Players alternate placing X and O marks inside empty cells.',
       'Be the first to complete an unbroken horizontal, vertical, or diagonal line (3-in-a-row on 3×3, or 4-in-a-row on 4×4).',
@@ -373,14 +342,7 @@ export const GAMES_HUB_CATALOG: GameHubMeta[] = [
     ],
   },
   {
-    id: 'snakes-ladders',
-    title: 'Snakes & Ladders',
-    subtitle: '100-Square Ascent with Animated Board Links',
-    tagline: 'Race across a vivid 10×10 zigzagging board with climbing Ladders, sliding Snakes, bonus rolls on 6, and exact-100 finish.',
-    playersBadge: '2–4 Players',
-    modesBadge: 'vs AI · 2–4P Local Pass & Play',
-    accentFrom: '#a855f7',
-    accentTo: '#ec4899',
+    ...SPOTLIGHT_BY_ID['snakes-ladders'],
     beginnerOverview: [
       'Roll the die each turn to advance from Square 1 toward Square 100 along the alternating zigzag path.',
       'Land at the foot of a Ladder to climb rapidly up to a higher row!',

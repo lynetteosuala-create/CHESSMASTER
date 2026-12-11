@@ -7,6 +7,7 @@ import { RotateCcw, RotateCw, ZoomIn, ZoomOut, Compass, FlipVertical2 } from 'lu
 import type { BoardTheme } from '../types/chess';
 import { explainIllegalMove } from '../utils/chessExplainer';
 import { getSoundPreferences, subscribeSoundPreferences } from '../utils/sound';
+import { ChessPiece3D } from './ChessPiece3D';
 import {
   BOARD_PALETTES,
   buildStauntonPiece,
@@ -974,9 +975,101 @@ export const ChessBoard3D: React.FC<ChessBoard3DProps> = ({
   }, [orientation]);
 
   if (webglFailed) {
+    const boardRows = orientation === 'w' ? RANKS : [...RANKS].reverse();
+    const boardFiles = orientation === 'w' ? FILES : [...FILES].reverse();
+
+    const handleFallbackSquareClick = (sq: Square) => {
+      if (onSquareClick) onSquareClick(sq);
+      if (squareClickMode || !interactive) return;
+      if (allowedColor !== 'both' && turn !== allowedColor) return;
+
+      if (selectedSquare) {
+        if (selectedSquare === sq) {
+          setSelectedSquare(null);
+          return;
+        }
+        if (legalMovesForSelected.has(sq)) {
+          const moves = chess.moves({ square: selectedSquare, verbose: true }).filter((m) => m.to === sq);
+          if (moves.some((m) => Boolean(m.promotion))) {
+            setPendingPromotion({ from: selectedSquare, to: sq, color: turn });
+            setSelectedSquare(null);
+            return;
+          }
+          onMove?.({ from: selectedSquare, to: sq });
+          setSelectedSquare(null);
+          return;
+        }
+        const targetPiece = chess.get(sq);
+        if (targetPiece && targetPiece.color === turn && (allowedColor === 'both' || targetPiece.color === allowedColor)) {
+          setSelectedSquare(sq);
+          return;
+        }
+        if (onIllegalMoveAttempt) {
+          onIllegalMoveAttempt({ from: selectedSquare, to: sq, reason: explainIllegalMove(fen, selectedSquare, sq) });
+        }
+        setSelectedSquare(null);
+        return;
+      }
+
+      const piece = chess.get(sq);
+      if (piece && piece.color === turn && (allowedColor === 'both' || piece.color === allowedColor)) {
+        setSelectedSquare(sq);
+      }
+    };
+
     return (
-      <div className="rounded-2xl border border-purple-300/20 bg-[#0e0a22] p-6 text-center text-sm text-slate-300">
-        3D WebGL context could not initialize on this device. Please ensure hardware acceleration or WebGL is enabled in your browser.
+      <div className="rounded-2xl border border-amber-300/25 bg-[#0c081d] p-3 relative">
+        <div className="aspect-square max-h-[min(54dvh,420px)] mx-auto grid grid-cols-8 grid-rows-8 rounded-xl overflow-hidden border border-amber-300/30">
+          {boardRows.map((rk) =>
+            boardFiles.map((fl) => {
+              const sq = `${fl}${rk}` as Square;
+              const isLight = (FILES.indexOf(fl) + Number(rk)) % 2 === 1;
+              const piece = chess.get(sq);
+              const isSel = selectedSquare === sq;
+              const isLegal = legalMovesForSelected.has(sq);
+              const isLast = lastMove && (lastMove.from === sq || lastMove.to === sq);
+              const isHl = highlightSquares.includes(sq);
+
+              return (
+                <button
+                  key={sq}
+                  type="button"
+                  onClick={() => handleFallbackSquareClick(sq)}
+                  aria-label={`Square ${sq}`}
+                  className={`relative flex items-center justify-center p-0.5 ${
+                    isLight ? 'bg-[#e6d5b8]' : 'bg-[#3b2559]'
+                  } ${isSel ? 'ring-2 ring-inset ring-amber-300' : isLast ? 'ring-2 ring-inset ring-purple-300/70' : isHl ? 'ring-2 ring-inset ring-emerald-400' : ''}`}
+                >
+                  {piece && <ChessPiece3D type={piece.type} color={piece.color} className="w-[84%] h-[84%]" />}
+                  {isLegal && !piece && <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/85" />}
+                  {isLegal && piece && <span className="absolute inset-0.5 rounded-full border-2 border-rose-400/90 pointer-events-none" />}
+                </button>
+              );
+            })
+          )}
+        </div>
+        {pendingPromotion && (
+          <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#070514]/88 p-4 rounded-2xl">
+            <div className="rounded-2xl p-4 max-w-xs w-full text-center bg-[#161033] border border-amber-300/40 shadow-2xl">
+              <h4 className="font-display text-sm font-bold text-amber-200 mb-3">Choose Promotion Piece</h4>
+              <div className="grid grid-cols-4 gap-2">
+                {(['q', 'r', 'b', 'n'] as const).map((promo) => (
+                  <button
+                    key={promo}
+                    type="button"
+                    onClick={() => {
+                      onMove?.({ from: pendingPromotion.from, to: pendingPromotion.to, promotion: promo });
+                      setPendingPromotion(null);
+                    }}
+                    className="p-2 rounded-xl bg-white/5 hover:bg-amber-400/20 border border-purple-300/25 text-xs font-semibold text-amber-100 uppercase"
+                  >
+                    {promo}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
@@ -1083,15 +1176,6 @@ export const ChessBoard3D: React.FC<ChessBoard3DProps> = ({
               className="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-purple-300/15 text-slate-200 inline-flex items-center gap-1"
             >
               <ZoomOut className="w-3.5 h-3.5 text-amber-300" />
-            </button>
-            <button
-              type="button"
-              onClick={() => cameraApiRef.current?.setPolar(0.24)}
-              title="Overhead Viewing Angle"
-              className="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-purple-300/15 text-slate-200 inline-flex items-center gap-1"
-            >
-              <span className="hidden md:inline">Top Angle</span>
-              <span className="md:hidden">Top</span>
             </button>
             <button
               type="button"

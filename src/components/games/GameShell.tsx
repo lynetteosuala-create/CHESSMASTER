@@ -11,16 +11,27 @@ import {
   Sparkles,
   XCircle,
 } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import type { GameHubMeta, GamePracticeItem } from '../../data/gamesAcademy';
 import type { UserProfile } from '../../types/chess';
 import { apiFetch } from '../../utils/api';
 import { playButtonClickSound, playMoveSound } from '../../utils/sound';
-import { CheckersGame } from './CheckersGame';
-import { LudoGame } from './LudoGame';
-import { MonopolyGame } from './MonopolyGame';
-import { SnakesLaddersGame } from './SnakesLaddersGame';
-import { TicTacToeGame } from './TicTacToeGame';
+
+const CheckersGame = lazy(() =>
+  import('./CheckersGame').then((m) => ({ default: m.CheckersGame }))
+);
+const LudoGame = lazy(() =>
+  import('./LudoGame').then((m) => ({ default: m.LudoGame }))
+);
+const MonopolyGame = lazy(() =>
+  import('./MonopolyGame').then((m) => ({ default: m.MonopolyGame }))
+);
+const SnakesLaddersGame = lazy(() =>
+  import('./SnakesLaddersGame').then((m) => ({ default: m.SnakesLaddersGame }))
+);
+const TicTacToeGame = lazy(() =>
+  import('./TicTacToeGame').then((m) => ({ default: m.TicTacToeGame }))
+);
 
 interface GameShellProps {
   game: GameHubMeta;
@@ -288,7 +299,13 @@ export const GameShell: React.FC<GameShellProps> = ({
 
       {/* 2. PLAYABLE GAME BOARD */}
       {subTab === 'play' && (
-        <>
+        <Suspense
+          fallback={
+            <div className="glass-panel rounded-2xl p-8 text-center text-sm text-amber-200 animate-pulse">
+              Loading {game.title} Board...
+            </div>
+          }
+        >
           {game.id === 'ludo' && (
             <LudoGame
               playerName={playerName}
@@ -329,7 +346,7 @@ export const GameShell: React.FC<GameShellProps> = ({
               }}
             />
           )}
-        </>
+        </Suspense>
       )}
 
       {/* 3. DEDICATED GAME LEARNING ACADEMY */}

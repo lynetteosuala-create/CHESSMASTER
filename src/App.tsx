@@ -1,18 +1,6 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { AcademyView } from './components/AcademyView';
-import { AdminDashboardView } from './components/AdminDashboardView';
-import { ChallengesView } from './components/ChallengesView';
-import { GamesHubView } from './components/GamesHubView';
+import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { HomePage } from './components/HomePage';
-import { MultiplayerView } from './components/MultiplayerView';
 import { Navbar } from './components/Navbar';
-import { PlayerEntryView } from './components/PlayerEntryView';
-import { PlayView } from './components/PlayView';
-import { PracticeView } from './components/PracticeView';
-import { ProfileAuthView } from './components/ProfileAuthView';
-import { SettingsView } from './components/SettingsView';
-import { INITIAL_PUZZLES } from './data/challenges';
-import { INITIAL_LESSONS } from './data/curriculum';
 import type {
   AcademyLesson,
   AppTab,
@@ -23,13 +11,52 @@ import type {
 } from './types/chess';
 import { apiFetch } from './utils/api';
 
+const PlayView = lazy(() =>
+  import('./components/PlayView').then((m) => ({ default: m.PlayView }))
+);
+const AcademyView = lazy(() =>
+  import('./components/AcademyView').then((m) => ({ default: m.AcademyView }))
+);
+const PracticeView = lazy(() =>
+  import('./components/PracticeView').then((m) => ({ default: m.PracticeView }))
+);
+const GamesHubView = lazy(() =>
+  import('./components/GamesHubView').then((m) => ({ default: m.GamesHubView }))
+);
+const ChallengesView = lazy(() =>
+  import('./components/ChallengesView').then((m) => ({ default: m.ChallengesView }))
+);
+const MultiplayerView = lazy(() =>
+  import('./components/MultiplayerView').then((m) => ({ default: m.MultiplayerView }))
+);
+const ProfileAuthView = lazy(() =>
+  import('./components/ProfileAuthView').then((m) => ({ default: m.ProfileAuthView }))
+);
+const SettingsView = lazy(() =>
+  import('./components/SettingsView').then((m) => ({ default: m.SettingsView }))
+);
+const AdminDashboardView = lazy(() =>
+  import('./components/AdminDashboardView').then((m) => ({ default: m.AdminDashboardView }))
+);
+const PlayerEntryView = lazy(() =>
+  import('./components/PlayerEntryView').then((m) => ({ default: m.PlayerEntryView }))
+);
+
 const ENTRY_FLAG_KEY = 'chessmaster_entered_v1';
+
+const RouteFallback: React.FC = () => (
+  <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16 flex items-center justify-center">
+    <div className="glass-panel rounded-2xl px-6 py-4 text-sm text-amber-200 animate-pulse">
+      Loading CHESSMASTER Arena...
+    </div>
+  </div>
+);
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<AppTab>('home');
   const [user, setUser] = useState<UserProfile | null>(null);
-  const [lessons, setLessons] = useState<AcademyLesson[]>(INITIAL_LESSONS);
-  const [puzzles, setPuzzles] = useState<ChessPuzzle[]>(INITIAL_PUZZLES);
+  const [lessons, setLessons] = useState<AcademyLesson[]>([]);
+  const [puzzles, setPuzzles] = useState<ChessPuzzle[]>([]);
   const [settings, setSettings] = useState<PlatformSettings>({
     siteTagline: 'LEARN. PRACTISE. THINK. MASTER CHESS.',
     motd: 'Daily puzzle unlocked: test your tactical vision in the Challenges Arena.',
@@ -65,15 +92,27 @@ export default function App() {
 
     apiFetch<{ lessons: AcademyLesson[] }>('/api/academy')
       .then((res) => {
-        if (res.lessons?.length) setLessons(res.lessons);
+        if (res.lessons?.length) {
+          setLessons(res.lessons);
+        } else {
+          import('./data/curriculum').then((m) => setLessons(m.INITIAL_LESSONS));
+        }
       })
-      .catch(() => {});
+      .catch(() => {
+        import('./data/curriculum').then((m) => setLessons(m.INITIAL_LESSONS));
+      });
 
     apiFetch<{ puzzles: ChessPuzzle[] }>('/api/challenges')
       .then((res) => {
-        if (res.puzzles?.length) setPuzzles(res.puzzles);
+        if (res.puzzles?.length) {
+          setPuzzles(res.puzzles);
+        } else {
+          import('./data/challenges').then((m) => setPuzzles(m.INITIAL_PUZZLES));
+        }
       })
-      .catch(() => {});
+      .catch(() => {
+        import('./data/challenges').then((m) => setPuzzles(m.INITIAL_PUZZLES));
+      });
 
     apiFetch<{ settings: PlatformSettings }>('/api/settings')
       .then((res) => {
@@ -129,19 +168,21 @@ export default function App() {
 
   if (pendingEntryTarget) {
     return (
-      <PlayerEntryView
-        initialUsername={user?.username}
-        onComplete={(updatedUser) => {
-          if (updatedUser) setUser(updatedUser);
-          setHasEnteredUsername(true);
-          const target = pendingEntryTarget;
-          setPendingEntryTarget(null);
-          if (target.playMode) setPlayInitialMode(target.playMode);
-          if (target.gameId !== undefined) setSelectedGameId(target.gameId);
-          setActiveTab(target.tab);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
-      />
+      <Suspense fallback={<RouteFallback />}>
+        <PlayerEntryView
+          initialUsername={user?.username}
+          onComplete={(updatedUser) => {
+            if (updatedUser) setUser(updatedUser);
+            setHasEnteredUsername(true);
+            const target = pendingEntryTarget;
+            setPendingEntryTarget(null);
+            if (target.playMode) setPlayInitialMode(target.playMode);
+            if (target.gameId !== undefined) setSelectedGameId(target.gameId);
+            setActiveTab(target.tab);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+        />
+      </Suspense>
     );
   }
 
@@ -154,59 +195,69 @@ export default function App() {
           <HomePage user={user} settings={settings} onNavigate={handleNavigate} />
         )}
 
-        {activeTab === 'play' && (
-          <PlayView
-            user={user}
-            settings={settings}
-            initialMode={playInitialMode}
-            onUserUpdated={setUser}
-          />
-        )}
+        <Suspense fallback={<RouteFallback />}>
+          {activeTab === 'play' && (
+            <PlayView
+              user={user}
+              settings={settings}
+              initialMode={playInitialMode}
+              onUserUpdated={setUser}
+            />
+          )}
 
-        {activeTab === 'academy' && (
-          <AcademyView lessons={lessons} user={user} onUserUpdated={setUser} />
-        )}
+          {activeTab === 'academy' && (
+            lessons.length > 0 ? (
+              <AcademyView lessons={lessons} user={user} onUserUpdated={setUser} />
+            ) : (
+              <RouteFallback />
+            )
+          )}
 
-        {activeTab === 'practice' && (
-          <PracticeView user={user} onUserUpdated={setUser} />
-        )}
+          {activeTab === 'practice' && (
+            <PracticeView user={user} onUserUpdated={setUser} />
+          )}
 
-        {activeTab === 'games' && (
-          <GamesHubView
-            user={user}
-            initialGameId={selectedGameId}
-            onUserUpdated={setUser}
-          />
-        )}
+          {activeTab === 'games' && (
+            <GamesHubView
+              user={user}
+              initialGameId={selectedGameId}
+              onUserUpdated={setUser}
+            />
+          )}
 
-        {activeTab === 'challenges' && (
-          <ChallengesView
-            puzzles={puzzles}
-            user={user}
-            initialFilter={challengeFilter}
-            onUserUpdated={setUser}
-          />
-        )}
+          {activeTab === 'challenges' && (
+            puzzles.length > 0 ? (
+              <ChallengesView
+                puzzles={puzzles}
+                user={user}
+                initialFilter={challengeFilter}
+                onUserUpdated={setUser}
+              />
+            ) : (
+              <RouteFallback />
+            )
+          )}
 
-        {activeTab === 'multiplayer' && (
-          <MultiplayerView user={user} initialRoomCode={roomDeepLink} />
-        )}
+          {activeTab === 'multiplayer' && (
+            <MultiplayerView user={user} initialRoomCode={roomDeepLink} />
+          )}
 
-        {activeTab === 'profile' && (
-          <ProfileAuthView
-            user={user}
-            totalLessons={lessons.length}
-            totalPuzzles={puzzles.length}
-            onUserUpdated={setUser}
-            onOpenAdmin={() => handleNavigate('admin')}
-          />
-        )}
+          {activeTab === 'profile' && (
+            <ProfileAuthView
+              user={user}
+              totalLessons={lessons.length || 32}
+              totalPuzzles={puzzles.length || 16}
+              onUserUpdated={setUser}
+              onOpenAdmin={() => handleNavigate('admin')}
+            />
+          )}
 
-        {activeTab === 'settings' && (
-          <SettingsView onOpenAdmin={() => handleNavigate('admin')} />
-        )}
+          {activeTab === 'settings' && (
+            <SettingsView onOpenAdmin={() => handleNavigate('admin')} />
+          )}
 
-        {activeTab === 'admin' && <AdminDashboardView onContentUpdated={loadContent} />}
+          {activeTab === 'admin' && <AdminDashboardView onContentUpdated={loadContent} />}
+        </Suspense>
       </main>
 
       <footer className="border-t border-purple-300/15 bg-[#060411]/90 py-8 mt-12">

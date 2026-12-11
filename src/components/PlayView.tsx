@@ -14,7 +14,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import type { BoardTheme, PlatformSettings, UserProfile } from '../types/chess';
 import {
   AI_DIFFICULTY_LABELS,
@@ -34,8 +34,13 @@ import {
 } from '../utils/sound';
 import { ChessBoard3D } from './ChessBoard3D';
 import { ChessPiece3D } from './ChessPiece3D';
-import { MultiplayerView } from './MultiplayerView';
-import { TutorPanel } from './TutorPanel';
+
+const MultiplayerView = lazy(() =>
+  import('./MultiplayerView').then((m) => ({ default: m.MultiplayerView }))
+);
+const TutorPanel = lazy(() =>
+  import('./TutorPanel').then((m) => ({ default: m.TutorPanel }))
+);
 
 interface PlayViewProps {
   user: UserProfile | null;
@@ -487,7 +492,15 @@ export const PlayView: React.FC<PlayViewProps> = ({
       </div>
 
       {mode === 'online' ? (
-        <MultiplayerView user={user} embedded={true} />
+        <Suspense
+          fallback={
+            <div className="glass-panel rounded-2xl p-8 text-center text-sm text-amber-200 animate-pulse">
+              Connecting to Multiplayer Lobby...
+            </div>
+          }
+        >
+          <MultiplayerView user={user} embedded={true} />
+        </Suspense>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Compact 3D Chessboard Column ensuring full 64-square visibility without scrolling */}
@@ -742,12 +755,20 @@ export const PlayView: React.FC<PlayViewProps> = ({
             </div>
 
             {showTutor && (
-              <TutorPanel
-                fen={fen}
-                pgn={gameRef.current.pgn()}
-                onHighlightSquares={setTutorHighlights}
-                onDemonstrateMoves={handleTutorDemo}
-              />
+              <Suspense
+                fallback={
+                  <div className="glass-panel rounded-2xl p-4 text-xs text-amber-200 animate-pulse">
+                    Loading AI Chess Tutor...
+                  </div>
+                }
+              >
+                <TutorPanel
+                  fen={fen}
+                  pgn={gameRef.current.pgn()}
+                  onHighlightSquares={setTutorHighlights}
+                  onDemonstrateMoves={handleTutorDemo}
+                />
+              </Suspense>
             )}
           </div>
         </div>
